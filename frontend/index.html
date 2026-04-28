@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>ABIB Advanced Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial; padding: 30px; background:#f4f6f9; }
+    .card { background:white; padding:20px; margin:10px; display:inline-block; }
+    canvas { background:white; padding:20px; margin-top:20px; }
+  </style>
+</head>
+<body>
+
+<h1>ABIB Advanced Admin Dashboard</h1>
+
+<div>
+  <input type="date" id="startDate">
+  <input type="date" id="endDate">
+  <button onclick="loadRange()">Load Range</button>
+  <button onclick="exportExcel()">Download Excel</button>
+</div>
+
+<h2>Revenue (Date Range)</h2>
+<canvas id="rangeChart"></canvas>
+
+<h2>Top Selling Products</h2>
+<canvas id="topProductsChart"></canvas>
+
+<h2>Low Stock Alerts</h2>
+<ul id="lowStockList"></ul>
+
+<script>
+let rangeChart, topChart;
+
+async function loadRange() {
+  const start = document.getElementById("startDate").value;
+  const end = document.getElementById("endDate").value;
+
+  const res = await fetch(`http://localhost:5000/api/admin/revenue-range?start=${start}&end=${end}`);
+  const data = await res.json();
+
+  if (rangeChart) rangeChart.destroy();
+
+  rangeChart = new Chart(document.getElementById("rangeChart"), {
+    type: "line",
+    data: { labels: data.labels, datasets: [{ label:"Revenue", data:data.values }] }
+  });
+}
+
+async function loadTopProducts() {
+  const res = await fetch("http://localhost:5000/api/admin/top-products");
+  const data = await res.json();
+
+  topChart = new Chart(document.getElementById("topProductsChart"), {
+    type: "bar",
+    data: { labels:data.labels, datasets:[{ label:"Quantity Sold", data:data.values }] }
+  });
+}
+
+async function loadLowStock() {
+  const res = await fetch("http://localhost:5000/api/admin/low-stock");
+  const data = await res.json();
+
+  const list = document.getElementById("lowStockList");
+  list.innerHTML = "";
+
+  data.forEach(p => {
+    list.innerHTML += `<li>${p.name} — Stock: ${p.stock}</li>`;
+  });
+}
+
+function exportExcel() {
+  window.open("http://localhost:5000/api/admin/export-excel");
+}
+
+loadTopProducts();
+loadLowStock();
+</script>
+
+</body>
+</html>

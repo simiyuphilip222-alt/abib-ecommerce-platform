@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>ABIB Admin Dashboard</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #f4f6f9;
+      padding: 30px;
+    }
+
+    h1 {
+      margin-bottom: 30px;
+    }
+
+    .card-container {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      width: 200px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 18px;
+      color: #555;
+    }
+
+    .card p {
+      font-size: 22px;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    table {
+      margin-top: 40px;
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+    }
+
+    th {
+      background: #222;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>ABIB Admin Dashboard</h1>
+
+  <div class="card-container">
+    <div class="card">
+      <h2>Total Revenue</h2>
+      <p id="revenue">Loading...</p>
+    </div>
+
+    <div class="card">
+      <h2>Total Orders</h2>
+      <p id="orders">Loading...</p>
+    </div>
+
+    <div class="card">
+      <h2>Total Products</h2>
+      <p id="products">Loading...</p>
+    </div>
+
+    <div class="card">
+      <h2>Total Users</h2>
+      <p id="users">Loading...</p>
+    </div>
+  </div>
+
+  <h2>Recent Orders</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Total</th>
+        <th>Date</th>
+      </tr>
+    </thead>
+    <tbody id="recentOrders">
+    </tbody>
+  </table>
+
+  <script>
+    async function loadDashboard() {
+      try {
+        const response = await fetch("http://localhost:5000/api/admin/dashboard");
+        const data = await response.json();
+
+        document.getElementById("revenue").innerText = "$" + data.totalRevenue;
+        document.getElementById("orders").innerText = data.totalOrders;
+        document.getElementById("products").innerText = data.totalProducts;
+        document.getElementById("users").innerText = data.totalUsers;
+
+        const tableBody = document.getElementById("recentOrders");
+        tableBody.innerHTML = "";
+
+        data.recentOrders.forEach(order => {
+          const row = `
+            <tr>
+              <td>${order.id}</td>
+              <td>$${order.total_amount}</td>
+              <td>${new Date(order.created_at).toLocaleString()}</td>
+            </tr>
+          `;
+          tableBody.innerHTML += row;
+        });
+
+      } catch (error) {
+        console.error("Failed to load dashboard:", error);
+      }
+    }
+
+    loadDashboard();
+  </script>
+
+</body>
+</html>

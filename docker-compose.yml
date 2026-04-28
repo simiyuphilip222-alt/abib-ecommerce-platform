@@ -1,0 +1,77 @@
+version: "3.9"
+
+services:
+
+  mongo:
+    image: mongo:6
+    container_name: abib-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7
+    container_name: abib-redis
+    ports:
+      - "6379:6379"
+
+  zookeeper:
+    image: bitnami/zookeeper:latest
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: bitnami/kafka:latest
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_CFG_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+    depends_on:
+      - zookeeper
+
+  api-gateway:
+    build: ./services/api-gateway
+    ports:
+      - "5000:5000"
+    environment:
+      MONGO_URL: mongodb://mongo:27017/abib
+      REDIS_URL: redis://redis:6379
+      KAFKA_URL: kafka:9092
+    depends_on:
+      - mongo
+      - redis
+      - kafka
+
+  product-service:
+    build: ./services/product-service
+    ports:
+      - "5001:5000"
+    depends_on:
+      - mongo
+
+  order-service:
+    build: ./services/order-service
+    ports:
+      - "5002:5000"
+    depends_on:
+      - mongo
+      - kafka
+
+  payment-service:
+    build: ./services/payment-service
+    ports:
+      - "5003:5000"
+    depends_on:
+      - mongo
+      - kafka
+
+  worker:
+    build: ./workers/order-worker
+    depends_on:
+      - mongo
+      - kafka
+
+volumes:
+  mongo_data:

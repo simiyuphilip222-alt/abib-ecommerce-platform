@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>ABIB PayPal Test</title>
+</head>
+<body>
+  <h1>Test PayPal Payment + Order</h1>
+  <button id="payBtn">Pay $150</button>
+
+  <script>
+    const SUPABASE_USER_TOKEN = 'PASTE_USER_ACCESS_TOKEN_HERE'; // logged-in user token
+
+    document.getElementById('payBtn').addEventListener('click', async () => {
+      try {
+        // 1️⃣ Create PayPal Order
+        let res = await fetch('http://localhost:5000/payments/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ totalAmount: 150 })
+        });
+        const createData = await res.json();
+        console.log('PayPal Order Created:', createData);
+
+        const approveLink = createData.links.find(link => link.rel === 'approve');
+        if (!approveLink) throw new Error('No approval link found');
+
+        // 2️⃣ Open PayPal approval in a new window
+        const paypalWindow = window.open(approveLink.href, '_blank', 'width=800,height=700');
+
+        // 3️⃣ Polling to detect when user closes the PayPal window
+        const poll = setInterval(async () => {
+          if (paypalWindow.closed) {
+            clearInterval(poll);
+            alert('PayPal window closed. Capturing payment...');
+
+            // 4️⃣ Capture payment automatically
+            const captureRes = await fetch('http://localhost:5000/payments/capture-order', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                orderID: createData.orderID,
+                userAccessToken: SUPABASE_USER_TOKEN,
+                totalAmount: 150
+              })
+            });
+
+            const captureData = await captureRes.json();
+            console.log('Payment captured & order inserted:', captureData);
+            alert('Payment captured & order inserted successfully!');
+          }
+        }, 1000);
+
+      } catch (err) {
+        console.error('Error in payment flow:', err);
+        alert('Payment failed: ' + err.message);
+      }
+    });
+  </script>
+</body>
+</html> 

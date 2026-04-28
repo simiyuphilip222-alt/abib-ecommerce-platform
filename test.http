@@ -1,0 +1,59 @@
+### ================================
+### 1️⃣ Admin Login
+### ================================
+POST http://localhost:5000/admin/login
+Content-Type: application/json
+
+{
+  "email": "admin@abib.com",
+  "password": "temp123"
+}
+
+
+### ================================
+### 2️⃣ Get Revenue (PASTE TOKEN)
+### ================================
+GET http://localhost:5000/admin/revenue
+Authorization: Bearer PASTE_YOUR_TOKEN_HERE
+
+
+### ================================
+### 3️⃣ List All Orders
+### ================================
+GET http://localhost:5000/orders
+Authorization: Bearer PASTE_YOUR_TOKEN_HERE
+
+
+### ================================
+### 4️⃣ Create New Order
+### ================================
+POST http://localhost:5000/orders
+Content-Type: application/json
+Authorization: Bearer PASTE_YOUR_TOKEN_HERE
+
+{
+  "customer_name": "John Doe",
+  "items": [
+    { "name": "Product A", "qty": 2, "price": 50 }
+  ],
+  "total": 100
+}
+
+
+### ================================
+### 5️⃣ Update Order Status
+### ================================
+PATCH http://localhost:5000/orders/PASTE_ORDER_ID_HERE
+Content-Type: application/json
+Authorization: Bearer PASTE_YOUR_TOKEN_HERE
+
+{
+  "status": "completed"
+}
+
+
+### ================================
+### 6️⃣ Get AI Forecast
+### ================================
+GET http://localhost:5000/forecast
+Authorization: Bearer PASTE_YOUR_TOKEN_HERE

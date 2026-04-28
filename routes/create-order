@@ -1,0 +1,78 @@
+const supabase = require('../supabaseClient');
+
+async function createOrder(userAccessToken, items = [], paypalCaptureId = null) {
+  if (!userAccessToken || !items.length) return { success: false, insertedItems: [], failedItems: [] };
+
+  // Get user
+  const { data, error: userError } = await supabase.auth.getUser(userAccessToken);
+  if (userError || !data.user) return { success: false, insertedItems: [], failedItems: [] };
+  const userId = data.user.id;
+
+  const insertedItems = [];
+  const failedItems = [];
+
+  // 1️⃣ Check stock and categorize items
+  for (let item of items) {
+    const { data: productData, error: productError } = await supabase
+      .from('products')
+      .select('stock')
+      .eq('id', item.product_id)
+      .single();
+
+    if (productError || !productData) {
+      failedItems.push(item);
+      continue;
+    }
+
+    if (productData.stock < item.quantity) {
+      failedItems.push(item);
+      continue;
+    }
+
+    insertedItems.push({ ...item, stockBefore: productData.stock });
+  }
+
+  if (!insertedItems.length) {
+    return { success: false, insertedItems: [], failedItems };
+  }
+
+  // 2️⃣ Calculate total for inserted items only
+  const totalAmount = insertedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  // 3️⃣ Insert order
+  const { data: orderData, error: orderError } = await supabase
+    .from('orders')
+    .insert({
+      user_id: userId,
+      total_amount: totalAmount,
+      status: 'paid',
+      paypal_capture_id: paypalCaptureId,
+      created_at: new Date().toISOString()
+    })
+    .select()
+    .single();
+
+  if (orderError) return { success: false, insertedItems: [], failedItems };
+
+  const orderId = orderData.id;
+
+  // 4️⃣ Insert items and reduce stock
+  for (let item of insertedItems) {
+    await supabase.from('order_items').insert({
+      order_id: orderId,
+      product_id: item.product_id,
+      quantity: item.quantity,
+      price: item.price
+    });
+
+    // Reduce stock
+    await supabase
+      .from('products')
+      .update({ stock: item.stockBefore - item.quantity })
+      .eq('id', item.product_id);
+  }
+
+  return { success: true, orderData, insertedItems, failedItems };
+}
+
+module.exports = { createOrder };
